@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thyroid Risk Triage - Agentic AI</title>
+    <!-- Fixed Path -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <header class="app-header">
+            <span class="logo-icon">🧠</span>
+            <div class="header-content">
+                <h1>Thyroid Risk Triage</h1>
+                <p class="subtext">
+                    <span>⚡</span> Agentic AI Decision Support System
+                </p>
+                <p class="subtext-small">Assists clinicians by estimating thyroid risk and providing supporting medical
+                    evidence.</p>
+            </div>
+        </header>
+
+        <form id="triageForm">
+            <!-- Section 1: Patient Information -->
+            <section class="card">
+                <div class="section-title">
+                    <span class="icon-wrapper">👤</span>
+                    <h2>Patient Information</h2>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" id="age" value="45">
+                    </div>
+                    <div class="form-group">
+                        <label>TSH (μIU/mL)</label>
+                        <input type="number" step="0.01" id="tsh" value="2.50">
+                    </div>
+                    <div class="form-group">
+                        <label>Sex</label>
+                        <select id="sex" onchange="handleSexChange()">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>T3 (ng/dL)</label>
+                        <input type="number" step="0.01" id="t3" value="1.20">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Labs -->
+            <section class="card">
+                <div class="section-title">
+                    <span class="icon-wrapper">🧪</span>
+                    <h2>Thyroid Laboratory Values</h2>
+                </div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label>TT4 (μg/dL)</label>
+                        <input type="number" step="0.01" id="tt4" value="100.00">
+                    </div>
+                    <div class="form-group">
+                        <label>T4U (Uptake)</label>
+                        <input type="number" step="0.01" id="t4u" value="1.00">
+                    </div>
+                    <div class="form-group">
+                        <label>FTI (Index)</label>
+                        <input type="number" step="0.01" id="fti" value="110.00">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Medical History -->
+            <section class="card">
+                <div class="section-title">
+                    <span class="icon-wrapper">🩺</span>
+                    <h2>Medical History</h2>
+                </div>
+                <div class="checkbox-grid">
+                    <label class="checkbox-item"><input type="checkbox" id="on_thyroxine"> On Thyroxine</label>
+                    <label class="checkbox-item"><input type="checkbox" id="on_antithyroid_meds"> On Antithyroid
+                        Medication</label>
+                    <label class="checkbox-item"><input type="checkbox" id="sick"> Currently Sick</label>
+                    <label class="checkbox-item" id="pregnantLabel"><input type="checkbox" id="pregnant">
+                        Pregnant</label>
+                    <label class="checkbox-item"><input type="checkbox" id="thyroid_surgery"> History of Thyroid
+                        Surgery</label>
+                    <label class="checkbox-item"><input type="checkbox" id="lithium"> On Lithium</label>
+                    <label class="checkbox-item"><input type="checkbox" id="goitre"> Goitre</label>
+                    <label class="checkbox-item"><input type="checkbox" id="tumor"> Tumor</label>
+                    <label class="checkbox-item"><input type="checkbox" id="hypopituitary"> Hypopituitary</label>
+                    <label class="checkbox-item"><input type="checkbox" id="psych"> Psychological Condition</label>
+                </div>
+                <div id="pregnancyWarning" class="info-banner" style="display: none;">
+                    <span class="icon">ℹ️</span>
+                    <span>Pregnancy option is disabled for male patients.</span>
+                </div>
+            </section>
+
+            <button type="submit" class="action-btn" id="analyzeBtn">
+                <span class="icon">🔍</span> Run Risk Assessment
+            </button>
+        </form>
+
+        <!-- OUTPUT SECTION -->
+        <div id="outputSection" style="display: none;">
+            <section class="card output-card">
+                <div class="section-title">
+                    <span class="icon-wrapper"
+                        style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">📊</span>
+                    <h2>Risk Assessment Report</h2>
+                </div>
+                <div class="risk-highlight">
+                    <div class="risk-block">
+                        <div class="risk-label">Risk Level</div>
+                        <div class="risk-value">
+                            <span id="riskValue">--</span>
+                            <span id="riskBadge" class="risk-badge low">
+                                🛡️ Low
+                            </span>
+                        </div>
+                    </div>
+                    <div class="confidence-block">
+                        <div class="confidence-label">Confidence Score</div>
+                        <div class="confidence-value">
+                            <span id="confidenceValue">0.92</span>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" id="confidenceFill" style="width: 92%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="output-block">
+                    <h3><span class="icon">📚</span> Supporting Medical Evidence</h3>
+                    <div id="evidenceContent" class="content-box">
+                    </div>
+                </div>
+                <div class="output-block">
+                    <h3><span class="icon">🧠</span> Reasoning Chain</h3>
+                    <div id="reasoningContent" class="content-box">
+                    </div>
+                </div>
+                <div class="output-block">
+                    <h3><span class="icon">📋</span> Clinical Summary</h3>
+                    <div id="summaryContent" class="content-box summary-box">
+                    </div>
+                </div>
+                <div class="disclaimer-footer">
+                    <strong>⚠️ Clinical Decision Support Disclaimer</strong>
+                    This output is for decision support only and must be reviewed by a qualified clinician.
+                </div>
+                <button onclick="generatePDF()" class="action-btn download-btn">
+                    <span class="icon">📄</span> Download Formal Report (PDF)
+                </button>
+            </section>
+        </div>
+    </div>
+
+    <!-- Hidden PDF Template -->
+    <div id="pdf-template" style="display: none;">
+        <div class="pdf-container">
+            <table class="header-table">
+                <tr>
+                    <td class="brand-cell">
+                        <h1>THYROID TRIAGE</h1>
+                        <p>Decision Support System</p>
+                    </td>
+                    <td class="info-cell">
+                        <p><strong>Generated:</strong> Agentic AI</p>
+                        <p><strong>Date:</strong> <span id="pdfDateHeader"></span></p>
+                        <p><strong>Ref ID:</strong> <span id="pdfRefID"></span></p>
+                    </td>
+                </tr>
+            </table>
+            <div class="patient-wrapper">
+                <table class="patient-table">
+                    <tr>
+                        <td class="pt-label">Patient&nbsp;Name:</td>
+                        <td class="pt-value"><span id="pdfName">Self</span></td>
+                        <td class="pt-label">Age&nbsp;/&nbsp;Sex:</td>
+                        <td class="pt-value"><span id="pdfDemographics"></span></td>
+                    </tr>
+                    <tr>
+                        <td class="pt-label">Referred&nbsp;By:</td>
+                        <td class="pt-value">Self</td>
+                        <td class="pt-label">Report&nbsp;Date:</td>
+                        <td class="pt-value"><span id="pdfColDate"></span></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="report-title">
+                CLINICAL BIOCHEMISTRY - THYROID PROFILE
+            </div>
+            <table class="lab-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40%">TEST DESCRIPTION</th>
+                        <th style="width: 20%">RESULT</th>
+                        <th style="width: 25%">REF. RANGE</th>
+                        <th style="width: 15%">UNIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Triiodothyronine Total (TT3)</td>
+                        <td><span id="pResT3"></span></td>
+                        <td>60 - 181</td>
+                        <td>ng/dL</td>
+                    </tr>
+                    <tr>
+                        <td>Thyroxine - Total (TT4)</td>
+                        <td><span id="pResT4"></span></td>
+                        <td>4.5 - 12.5</td>
+                        <td>μg/dL</td>
+                    </tr>
+                    <tr>
+                        <td>Thyroid Stimulating Hormone (TSH)</td>
+                        <td><span id="pResTSH"></span></td>
+                        <td>0.35 - 5.50</td>
+                        <td>μIU/mL</td>
+                    </tr>
+                    <tr>
+                        <td>T4U (Uptake)</td>
+                        <td><span id="pResT4U"></span></td>
+                        <td>0.7 - 1.25</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>FTI (Free Thyroxine Index)</td>
+                        <td><span id="pResFTI"></span></td>
+                        <td>6.5 - 12.5</td>
+                        <td>-</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="interp-section">
+                <div class="interp-header">INTERPRETATION</div>
+                <div class="risk-bar">
+                    <span class="rb-label">RISK ASSESSMENT:</span>
+                    <span id="pRiskLevel" class="rb-value"></span>
+                </div>
+                <table class="interp-table">
+                    <tr>
+                        <td class="it-label">Doctor's Summary</td>
+                        <td class="it-content" id="pDocSummary"></td>
+                    </tr>
+                    <tr>
+                        <td class="it-label">Reasoning</td>
+                        <td class="it-content" id="pReasoning"></td>
+                    </tr>
+                </table>
+                <p class="clinical-note">
+                    *Note: TSH stimulates the thyroid gland to produce thyroid hormones.
+                    High levels may indicate hypothyroidism, low levels may indicate hyperthyroidism.
+                </p>
+            </div>
+            <div class="footer-disclaimer">
+                <p>~~ End of Report ~~</p>
+                <div class="disclaimer-text">
+                    <strong>DISCLAIMER:</strong> This report is generated by an AI Decision Support System. It is NOT a
+                    medical diagnosis.
+                    All findings must be verified by a certified medical professional.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Connecting Real Backend Logic -->
+    <script src="/static/script.js"></script>
+</body>
+
+</html>
